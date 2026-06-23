@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>B站解析配置</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <!-- 头部 -->
+    <header class="header">
+      <div class="header-icon">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
+        </svg>
+      </div>
+      <div>
+        <h1>B站链接解析</h1>
+        <p class="header-sub">自动识别群消息中的B站链接并解析视频信息</p>
+      </div>
+    </header>
+
+    <!-- 加载 / 错误状态 -->
+    <div id="loading" class="loading-box">正在加载配置...</div>
+    <div id="error" class="error-box" style="display:none"></div>
+
+    <!-- 主表单 -->
+    <div id="mainForm" style="display:none">
+
+      <!-- 卡片1：解析设置 -->
+      <section class="card">
+        <h2 class="card-title">解析设置</h2>
+        <p class="card-desc">控制B站链接的自动解析行为</p>
+        <div class="toggle-row">
+          <div class="toggle-label">
+            <span class="toggle-name">自动解析</span>
+            <span class="toggle-hint">开启后自动检测并解析群消息中的B站链接</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="enableAutoParse" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="toggle-row">
+          <div class="toggle-label">
+            <span class="toggle-name">显示封面</span>
+            <span class="toggle-hint">在解析结果中附带视频封面图片</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="showCover" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="toggle-row">
+          <div class="toggle-label">
+            <span class="toggle-name">启用回复</span>
+            <span class="toggle-hint">开启后在解析结果中引用原消息</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="isReply" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="toggle-row">
+          <div class="toggle-label">
+            <span class="toggle-name">BV 号去重</span>
+            <span class="toggle-hint">同一 BV 号在指定时间内只解析一次（防止多 bot 重复解析）</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="enableBvDedup">
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="form-row" id="bvDedupTimeoutGroup" style="display:none">
+          <div class="form-group form-group-inline">
+            <label class="form-label" for="bvDedupTimeout">去重超时（秒）</label>
+            <input type="number" id="bvDedupTimeout" class="input-inline" min="10" max="3600" value="60">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group form-group-inline">
+            <label class="form-label" for="maxParseCount">最大解析数</label>
+            <input type="number" id="maxParseCount" class="input-inline" min="1" max="10" value="3">
+          </div>
+          <div class="form-group form-group-inline">
+            <label class="form-label" for="timeout">超时(秒)</label>
+            <input type="number" id="timeout" class="input-inline" min="3" max="30" value="10">
+          </div>
+        </div>
+      </section>
+
+      <!-- 卡片2：B站 Cookie -->
+      <section class="card">
+        <h2 class="card-title">B站 Cookie</h2>
+        <p class="card-desc">可选，填写后可提高 API 频率限制。从浏览器登录 bilibili.com 后获取</p>
+        <div class="form-group">
+          <textarea id="cookie" class="input-textarea" rows="3" placeholder="粘贴完整 Cookie 字符串..."></textarea>
+        </div>
+      </section>
+
+      <!-- 卡片3：启用的群 -->
+      <section class="card">
+        <div class="card-title-row">
+          <div>
+            <h2 class="card-title">启用的群</h2>
+            <p class="card-desc">配置哪些群启用B站链接解析</p>
+          </div>
+          <div class="card-actions">
+            <button type="button" class="collapse-toggle" id="biliCollapseBtn" title="折叠/展开">
+              <svg class="chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <button id="refreshBtn" class="btn btn-outline" title="重新获取群列表">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+              </svg>
+              刷新列表
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">全局模式</label>
+          <select id="groupMode" class="select-native">
+            <option value="all">全部开启 — 所有群默认启用解析</option>
+            <option value="partial">部分 — 仅勾选的群启用解析</option>
+            <option value="none">全部关闭 — 所有群不启用解析</option>
+          </select>
+        </div>
+
+        <div class="group-list-container" id="groupListContainer">
+          <div class="group-list-header">
+            <span class="col-index">#</span>
+            <span class="col-info">群信息</span>
+            <span class="col-toggle">启用</span>
+          </div>
+          <div class="group-list-body" id="groupList">
+            <div class="group-empty">暂无群数据，请点击"刷新列表"获取</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 保存按钮 -->
+      <div class="save-bar">
+        <span id="saveStatus" class="save-status"></span>
+        <button id="saveBtn" class="btn btn-primary">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+            <polyline points="17 21 17 13 7 13 7 21"/>
+            <polyline points="7 3 7 8 15 8"/>
+          </svg>
+          保存配置
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/api/plugin/page/bridge-sdk.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

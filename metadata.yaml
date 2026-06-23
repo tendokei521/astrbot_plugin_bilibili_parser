@@ -1,0 +1,9 @@
+name: astrbot_plugin_bilibili_parser
+display_name: B站链接解析器
+desc: 自动解析群消息中的B站视频链接，提取视频信息并回复。
+version: v0.2.3
+author: TendoKei_521
+repo: https://github.com/TendoKei/astrbot_plugin_bilibili_parser
+support_platforms:
+  - aiocqhttp
+priority: 0
